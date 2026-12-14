@@ -5,6 +5,7 @@ __pycache__/
 *.pyc
 .env
 .env.*
+!.env.production
 !.env.example
 node_modules/
 dist/
