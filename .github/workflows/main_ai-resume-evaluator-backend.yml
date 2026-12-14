@@ -1,0 +1,74 @@
+
+name: Build and deploy Python app to Azure Web App - ai-resume-evaluator-backend
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install backend dependencies
+        working-directory: be
+        run: |
+          python -m venv antenv
+          source antenv/bin/activate
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Upload backend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-app
+          path: |
+            be/
+            !be/.env
+            !be/.env.*
+            !be/.venv/**
+            !be/antenv/**
+            !be/__pycache__/**
+          if-no-files-found: error
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Download backend artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: python-app
+          path: .
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_248A2C451FFE43F9ABF0B5E1BD8DC2DD }}
+          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_0A53C8381A314521ACAC717FAE2A7D1B }}
+          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_B6861074C464440094B9700CB5249112 }}
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'ai-resume-evaluator-backend'
+          slot-name: 'Production'
+          package: .
