@@ -1,3 +1,4 @@
+from fastapi.middleware.cors import CORSMiddleware
 import logging
 import os
 from collections.abc import Iterator
@@ -37,7 +38,15 @@ MAX_RESUME_CHARS = 30_000
 MAX_JOB_DESCRIPTION_CHARS = 10_000
 
 app = FastAPI()
-
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://kind-dune-0664ef800.8.azurestaticapps.net",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 class ServiceUnavailable(Exception):
     pass
